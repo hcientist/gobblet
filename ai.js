@@ -1,6 +1,10 @@
 /*
  * ai.js — Computer opponents for Gobblet.
  *   easy   : picks a uniformly random legal move.
+ *   casual : looks only at its own move (1 ply). It always takes a win, and
+ *            CASUAL_SMART of the time plays the move that looks best; the rest
+ *            of the time it plays a random legal move. It never checks your
+ *            reply, so it can leave you an easy win.
  *   medium : looks exactly 2 plies ahead (its move + your reply). It always
  *            takes a win and avoids moves that let you win next turn, but
  *            MEDIUM_SLIP of the time it plays one of its next-best safe moves
@@ -15,6 +19,7 @@
   const { LINES, owner, sizeOf, top, legalMoves, applyMove, undoMove, winnerAfter } = G;
 
   const WIN = 100000;
+  const CASUAL_SMART = 0.5; // chance Casual plays its best-looking move instead of a random one
   const MEDIUM_DEPTH = 2;   // plies searched by Medium
   const MEDIUM_SLIP = 0.2;  // chance Medium plays a next-best move instead of its best
   const MEDIUM_POOL = 5;    // how many next-best safe moves a slip chooses from
@@ -142,6 +147,15 @@
     return { move: bestMove, depth: reached, nodes: ctx.nodes, scored: lastScored };
   }
 
+  function casualMove(state) {
+    // 1-ply look: score each of its own moves, but ignore the opponent's reply.
+    const r = hardMove(state, 5000, 1);
+    if (!r || !r.scored) return r;
+    if (r.scored[0].v >= WIN - 50) return r;   // always take a win
+    if (Math.random() < CASUAL_SMART) return r; // best-looking move
+    return easyMove(state);                     // otherwise anything legal
+  }
+
   function mediumMove(state) {
     // Full-width search to MEDIUM_DEPTH (generous time cap so it always finishes).
     const r = hardMove(state, 5000, MEDIUM_DEPTH);
@@ -167,6 +181,7 @@
   function chooseMove(state, level, timeMs) {
     if (level === 'hard') return hardMove(state, timeMs);
     if (level === 'medium') return mediumMove(state);
+    if (level === 'casual') return casualMove(state);
     return easyMove(state);
   }
 

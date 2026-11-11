@@ -842,6 +842,7 @@ function refreshStatus() {
       hint.textContent = {
         hard: 'Hard computer: searching ahead for the best move.',
         medium: 'Medium computer: checks its move and your reply.',
+        casual: 'Casual computer: takes a win if it sees one, otherwise half its moves are random.',
         easy: 'Easy computer: picks a random legal move.',
       }[seat];
     } else {
